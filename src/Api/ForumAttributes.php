@@ -261,14 +261,23 @@ class ForumAttributes
             // Group offers shown on the Rewards page. Each offer can be
             // unlocked via auto-attach (lifetime threshold), explicit purchase
             // (balance deduction), or both — the UI uses the flags to render
-            // the right CTA per card. Returns empty when the feature is off.
+            // the right CTA per card.
+            //
+            // A chave `auto_group_enabled` desliga só a promoção AUTOMÁTICA
+            // (é o que o rótulo e a ajuda dela dizem no admin). Antes ela
+            // escondia o catálogo inteiro, inclusive ofertas à venda, e a aba
+            // de grupos sumia da loja sem aviso (issue #74). Com ela desligada,
+            // ofertas só automáticas saem do payload e as que também estão à
+            // venda seguem compráveis, sem o caminho automático.
             Schema\Arr::make('pointSystemGroupOffers')
                 ->get(function ($_, Context $context) use ($serializeAvailability, $scopeForOffers) {
-                    if (! (bool) $this->settings->get('point-system.auto_group_enabled', true)) {
-                        return [];
-                    }
+                    $autoOn = (bool) $this->settings->get('point-system.auto_group_enabled', true);
                     $actor = $context->getActor();
-                    return $scopeForOffers(GroupOffer::query()->with('group'), $context)
+                    $query = $scopeForOffers(GroupOffer::query()->with('group'), $context);
+                    if (! $autoOn) {
+                        $query->where('is_purchasable', true);
+                    }
+                    return $query
                         ->orderBy('points_required')
                         ->limit(self::CATALOG_LIMIT)
                         ->get()
@@ -280,7 +289,7 @@ class ForumAttributes
                             'groupIcon' => optional($o->group)->icon,
                             'pointsRequired' => (int) $o->points_required,
                             'price' => (int) $o->price,
-                            'isAuto' => (bool) $o->is_auto,
+                            'isAuto' => $autoOn && (bool) $o->is_auto,
                             'isPurchasable' => (bool) $o->is_purchasable,
                         ], $serializeAvailability($o, $actor)))
                         ->toArray();

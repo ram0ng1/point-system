@@ -318,7 +318,7 @@ ramon-point-system:
       enabled: "Ativar sistema de pontos"
       enabled_help: "Chave geral. Quando desligada, nenhum ponto é concedido — nem pelas regras automáticas, nem à mão. O resto continua funcionando: os saldos ficam, a loja continua vendendo, as trocas continuam abrindo e as decorações equipadas continuam aparecendo. Quem abrir \"Como ganho pontos?\" vê o aviso de que o fórum não está concedendo pontos."
       auto_group_enabled: "Ativar grupos automáticos"
-      auto_group_enabled_help: "Promove usuários a grupos automaticamente quando atingem um limite de pontos acumulados."
+      auto_group_enabled_help: "Promove usuários a grupos automaticamente quando atingem um limite de pontos acumulados. Desligado, as ofertas só automáticas saem da página de recompensas, e as que também estão à venda continuam podendo ser compradas."
       lifetime_enabled: "Rastrear e mostrar pontos acumulados"
       lifetime_enabled_help: "Os pontos acumulados (lifetime) são o total cumulativo de tudo que o usuário já ganhou. Diferente do saldo, o acumulado nunca diminui quando pontos são gastos ou revogados — representa a contribuição total do usuário. Quando desligado, o acumulado continua sendo rastreado internamente (então os grupos automáticos continuam funcionando) mas fica oculto na página de Recompensas, perfil e cabeçalho do post."
       show_in_post_header: "Exibir pontos no cabeçalho do post"
