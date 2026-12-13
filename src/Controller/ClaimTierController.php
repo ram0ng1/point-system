@@ -51,11 +51,10 @@ class ClaimTierController implements RequestHandlerInterface
     {
         $actor = RequestUtil::getActor($request);
         $actor->assertRegistered();
-        if (! (bool) $this->settings->get('point-system.auto_group_enabled', true)) {
-            return new JsonResponse([
-                'errors' => [['code' => 'feature_disabled', 'detail' => 'Group offers are disabled.']],
-            ], 422);
-        }
+        // The auto-group switch turns off automatic promotion only. Offers
+        // that are also for sale stay purchasable (issue #74); see
+        // effectiveIsAuto() and the check right after the offer lookup.
+        $autoOn = (bool) $this->settings->get('point-system.auto_group_enabled', true);
 
         $body = (array) $request->getParsedBody();
         $id   = (int) ($body['id'] ?? 0);
@@ -68,6 +67,12 @@ class ClaimTierController implements RequestHandlerInterface
         $offer = GroupOffer::where('id', $id)->where('is_enabled', true)->first();
         if (! $offer) {
             return new JsonResponse(['errors' => [['detail' => 'Offer not found']]], 404);
+        }
+
+        if (! $autoOn && ! $offer->is_purchasable) {
+            return new JsonResponse([
+                'errors' => [['code' => 'feature_disabled', 'detail' => 'Automatic group offers are disabled.']],
+            ], 422);
         }
 
         if (! $offer->is_auto && ! $offer->is_purchasable) {
@@ -98,7 +103,7 @@ class ClaimTierController implements RequestHandlerInterface
             ]], 200);
         }
 
-        $resolvedMode = $this->resolveMode($offer, $mode);
+        $resolvedMode = $this->resolveMode($offer, $mode, $autoOn);
         if ($resolvedMode === null) {
             return new JsonResponse([
                 'errors' => [['code' => 'invalid_mode', 'detail' => 'Requested unlock mode is not available for this offer.']],
@@ -180,18 +185,20 @@ class ClaimTierController implements RequestHandlerInterface
     /**
      * @return 'auto'|'purchase'|null
      */
-    protected function resolveMode(GroupOffer $offer, string $requested): ?string
+    protected function resolveMode(GroupOffer $offer, string $requested, bool $autoOn = true): ?string
     {
+        $isAuto = $autoOn && $offer->is_auto;
+
         if ($requested === 'auto') {
-            return $offer->is_auto ? 'auto' : null;
+            return $isAuto ? 'auto' : null;
         }
         if ($requested === 'purchase') {
             return $offer->is_purchasable ? 'purchase' : null;
         }
-        if ($offer->is_purchasable && ! $offer->is_auto) {
+        if ($offer->is_purchasable && ! $isAuto) {
             return 'purchase';
         }
-        if ($offer->is_auto && ! $offer->is_purchasable) {
+        if ($isAuto && ! $offer->is_purchasable) {
             return 'auto';
         }
         return 'purchase';

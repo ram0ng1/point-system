@@ -126,7 +126,11 @@ export default class GroupOffersPanel extends Component {
             </div>
           )}
 
-          <AvailabilityInputs state={this.draft.availability} onchange={(s: any) => (this.draft.availability = s)} />
+          <AvailabilityInputs
+            state={this.draft.availability}
+            excludeGroupIds={this.draft.groupId ? [this.draft.groupId] : []}
+            onchange={(s: any) => (this.draft.availability = s)}
+          />
 
           <Button
             className="Button Button--primary"
@@ -253,7 +257,7 @@ export default class GroupOffersPanel extends Component {
     return (
       <tr key={`${id}-avail`} className="PointSystemAdmin-availabilityRow">
         <td colSpan={6}>
-          <AvailabilityInputs state={draft} onchange={(s: any) => (this.edits[id] = s)} />
+          <AvailabilityInputs state={draft} excludeGroupIds={[Number(offer.attribute('groupId'))]} onchange={(s: any) => (this.edits[id] = s)} />
           <div className="PointSystemAdmin-availabilityRow-actions">
             <Button className="Button Button--primary" onclick={() => this.commitAvailability(offer)}>
               {app.translator.trans('ramon-point-system.admin.save')}
@@ -297,7 +301,9 @@ export default class GroupOffersPanel extends Component {
         availableFrom: draft.availableFrom || null,
         availableUntil: draft.availableUntil || null,
         isListed: !!draft.isListed,
-        allowedGroupIds: Array.isArray(draft.allowedGroupIds) ? draft.allowedGroupIds : [],
+        allowedGroupIds: (Array.isArray(draft.allowedGroupIds) ? draft.allowedGroupIds : []).filter(
+          (g: number) => Number(g) !== Number(offer.attribute('groupId'))
+        ),
       });
       delete this.edits[id];
       m.redraw();
@@ -322,7 +328,9 @@ export default class GroupOffersPanel extends Component {
         availableFrom: av.availableFrom || null,
         availableUntil: av.availableUntil || null,
         isListed: !!av.isListed,
-        allowedGroupIds: Array.isArray(av.allowedGroupIds) ? av.allowedGroupIds : [],
+        allowedGroupIds: (Array.isArray(av.allowedGroupIds) ? av.allowedGroupIds : []).filter(
+          (g: number) => Number(g) !== Number(this.draft.groupId)
+        ),
       });
       this.draft = {
         groupId: 0,

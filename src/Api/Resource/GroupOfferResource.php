@@ -43,9 +43,10 @@ class GroupOfferResource extends AbstractDatabaseResource
     }
 
     /**
-     * Non-admins only see offers when the auto-group feature is on. Admins keep
-     * read access in all cases so they can still configure offers ahead of an
-     * enable flip.
+     * With the auto-group switch off, non-admins only see offers that are
+     * available for purchase: the switch turns off automatic promotion, not
+     * the group shop (issue #74). Admins keep read access in all cases so they
+     * can still configure offers ahead of an enable flip.
      */
     #[\Override]
     public function scope(Builder $query, \Tobyz\JsonApiServer\Context $context): void
@@ -55,8 +56,7 @@ class GroupOfferResource extends AbstractDatabaseResource
             return;
         }
         if (! $this->autoGroupEnabled()) {
-            $query->whereRaw('1 = 0');
-            return;
+            $query->where('is_purchasable', true);
         }
         // Public catalog: hide unlisted / out-of-window / sold-out / group-
         // restricted offers from non-managers. Managers see everything.
@@ -154,5 +154,12 @@ class GroupOfferResource extends AbstractDatabaseResource
         }
 
         ItemAvailability::fillFromAttrs($offer, $attrs);
+
+        // Restringir a oferta ao próprio grupo que ela concede é uma trava
+        // que ninguém consegue abrir: só quem já está no grupo veria a
+        // oferta, e essa pessoa não precisa dela. O seletor de "grupos
+        // permitidos" do admin lista todos os grupos, então marcar o grupo da
+        // oferta ali sumia com ela da loja para todo mundo (issue #74).
+        $offer->allowed_group_ids = GroupOffer::withoutOwnGroup($offer->allowed_group_ids, (int) $offer->group_id);
     }
 }
