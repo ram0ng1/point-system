@@ -154,5 +154,12 @@ class GroupOfferResource extends AbstractDatabaseResource
         }
 
         ItemAvailability::fillFromAttrs($offer, $attrs);
+
+        // Restringir a oferta ao próprio grupo que ela concede é uma trava
+        // que ninguém consegue abrir: só quem já está no grupo veria a
+        // oferta, e essa pessoa não precisa dela. O seletor de "grupos
+        // permitidos" do admin lista todos os grupos, então marcar o grupo da
+        // oferta ali sumia com ela da loja para todo mundo (issue #74).
+        $offer->allowed_group_ids = GroupOffer::withoutOwnGroup($offer->allowed_group_ids, (int) $offer->group_id);
     }
 }

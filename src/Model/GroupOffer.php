@@ -70,4 +70,34 @@ class GroupOffer extends AbstractModel
     {
         return $this->belongsTo(Group::class);
     }
+
+    /**
+     * Remove the offer's own group from an allowed_group_ids list. Restricting
+     * an offer to members of the group it grants hides it from everyone who
+     * could still want it, so that entry is never meaningful (issue #74).
+     * Returns null when nothing is left (= unrestricted).
+     *
+     * @param  mixed  $allowed  list of ids, a JSON string, or null
+     * @return int[]|null
+     */
+    public static function withoutOwnGroup(mixed $allowed, int $groupId): ?array
+    {
+        if (is_string($allowed)) {
+            $decoded = json_decode($allowed, true);
+            $allowed = is_array($decoded) ? $decoded : null;
+        }
+        if (! is_array($allowed)) {
+            return null;
+        }
+
+        $ids = [];
+        foreach ($allowed as $id) {
+            if (is_numeric($id) && (int) $id > 0 && (int) $id !== $groupId) {
+                $ids[] = (int) $id;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+
+        return $ids === [] ? null : $ids;
+    }
 }

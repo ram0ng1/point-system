@@ -40,7 +40,12 @@ export default class AvailabilityInputs extends Component {
       m.redraw();
     };
 
-    const allowed = Array.isArray(s.allowedGroupIds) ? s.allowedGroupIds : [];
+    // `excludeGroupIds`: grupos que não fazem sentido como restrição para este
+    // item. O painel de ofertas de grupo passa o grupo da própria oferta,
+    // porque restringir a oferta a quem já está no grupo a esconde da loja
+    // para todo mundo que ainda poderia comprá-la (issue #74).
+    const excluded = new Set(((this.attrs.excludeGroupIds || []) as any[]).map((x) => Number(x)).filter(Boolean));
+    const allowed = (Array.isArray(s.allowedGroupIds) ? s.allowedGroupIds : []).filter((x: number) => !excluded.has(Number(x)));
     const toggleGroup = (gid: number) => {
       const next = allowed.includes(gid) ? allowed.filter((x: number) => x !== gid) : [...allowed, gid];
       set('allowedGroupIds', next);
@@ -123,7 +128,7 @@ export default class AvailabilityInputs extends Component {
                 // returned `null` placeholders.
                 .filter((g: any) => {
                   const id = Number(g.id?.());
-                  return id && id !== 1 && id !== 2;
+                  return id && id !== 1 && id !== 2 && !excluded.has(id);
                 })
                 .map((g: any) => {
                   const id = Number(g.id());
